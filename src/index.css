@@ -277,6 +277,11 @@ main { position: relative; min-height: 70dvh; }
 .player.np-pseudo-fullscreen-parent { position: fixed; z-index: 1000; inset: 0; width: 100vw; height: 100vh; height: 100dvh; aspect-ratio: auto; border-radius: 0; }
 .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
 .player video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; object-fit: contain; }
+/* Live channels are raw HLS; a looping feed's run time isn't meaningful and tips off that it's a
+   clip, so hide the native time readout — but keep the timeline so viewers can still scrub back.
+   WebKit/Blink pseudo-elements; Firefox keeps its own (unstyleable) controls. */
+.player video::-webkit-media-controls-current-time-display,
+.player video::-webkit-media-controls-time-remaining-display { display: none; }
 .channel-logo { object-fit: contain !important; padding: 18px; background: radial-gradient(circle at center, var(--surface-3), var(--surface-2)); }
 
 /* Native VidRock player */
@@ -310,6 +315,16 @@ main { position: relative; min-height: 70dvh; }
 .np-subtitle-option[aria-pressed='true'] svg { color: var(--accent-hover); flex: none; }
 .np-time { margin-left: auto; padding-left: 8px; font-size: 0.8125rem; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: 0.01em; white-space: nowrap; }
 .np-time-sep { color: var(--text-muted); margin: 0 2px; }
+
+/* Live channel pill: snaps playback back to the live edge; red + pulsing while at the edge. */
+.np-live { display: inline-flex; align-items: center; gap: 7px; height: 32px; margin-left: auto; padding: 0 13px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.12); color: #fff; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; transition: background var(--dur) var(--ease); }
+.np-live:hover { background: rgb(255 255 255 / 0.2); }
+.np-live-dot { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / 0.55); }
+.np-live-on { background: rgb(225 29 72 / 0.18); }
+.np-live-on:hover { background: rgb(225 29 72 / 0.28); }
+.np-live-on .np-live-dot { background: var(--accent); animation: np-live-pulse 2s ease-out infinite; }
+@keyframes np-live-pulse { 0% { box-shadow: 0 0 0 0 rgb(225 29 72 / 0.55); } 70% { box-shadow: 0 0 0 7px rgb(225 29 72 / 0); } 100% { box-shadow: 0 0 0 0 rgb(225 29 72 / 0); } }
+@media (prefers-reduced-motion: reduce) { .np-live-on .np-live-dot { animation: none; } }
 
 .player:fullscreen .np-bar, .player:-webkit-full-screen .np-bar, .np:fullscreen .np-bar, .np:-webkit-full-screen .np-bar, .np.np-pseudo-fullscreen .np-bar { padding-right: max(16px, env(safe-area-inset-right)); padding-bottom: max(14px, env(safe-area-inset-bottom)); padding-left: max(16px, env(safe-area-inset-left)); }
 .player:fullscreen .np-subtitle-menu, .player:-webkit-full-screen .np-subtitle-menu, .np:fullscreen .np-subtitle-menu, .np:-webkit-full-screen .np-subtitle-menu, .np.np-pseudo-fullscreen .np-subtitle-menu { right: max(16px, env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom)); }

@@ -1,9 +1,31 @@
 import { RotateCcw, TriangleAlert } from 'lucide-react'
+import { type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Seo from '../components/Seo'
+import { CHANNELS, type Channel } from '../channels'
 import { countdown, dayLabel, groupByLeague, kickoff, LEAGUES, statusOf, teamColors, useSports, watching, type SportsEvent } from '../sports'
 
 const byViewers = (a: SportsEvent, b: SportsEvent) => b.viewers - a.viewers
+
+// Neutral tile gradient — channels carry no team colours.
+const channelColors = { '--c1': 'var(--surface-3)', '--c2': 'var(--surface-2)' } as CSSProperties
+
+export function ChannelTile({ c }: { c: Channel }) {
+  return (
+    <Link to={`/sports/live/${c.slug}`} className="card match channel" style={channelColors}>
+      <span className="match-art">
+        {c.logo
+          ? <img className="channel-logo" src={c.logo} alt="" loading="lazy" decoding="async" />
+          : <span className="match-noart" aria-hidden="true">{c.group}</span>}
+        <LiveBug />
+      </span>
+      <span className="match-meta">
+        <span className="match-name">{c.name}</span>
+        <span className="match-sub"><span>{c.group}</span><span>Ad-free</span></span>
+      </span>
+    </Link>
+  )
+}
 
 export function LiveBug({ children = 'Live' }: { children?: string }) {
   return <span className="live-bug"><span className="live-dot" aria-hidden="true" />{children}</span>
@@ -85,6 +107,18 @@ export default function Sports() {
           )
         })}
       </div>
+
+      {!league && CHANNELS.length > 0 && (
+        <section className="sports-block" aria-labelledby="ad-free">
+          <div className="sports-head">
+            <h2 id="ad-free">Ad-free channels</h2>
+            <span className="muted">Native, no pop-ups</span>
+          </div>
+          <div className="grid match-grid channels">
+            {CHANNELS.map((c) => <ChannelTile key={c.slug} c={c} />)}
+          </div>
+        </section>
+      )}
 
       {error && !events && <SportsError error={error} retry={retry} />}
 

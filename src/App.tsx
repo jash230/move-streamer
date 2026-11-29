@@ -11,6 +11,7 @@ import MyList from './pages/MyList'
 import Search from './pages/Search'
 import Sports from './pages/Sports'
 import SportsWatch from './pages/SportsWatch'
+import ChannelWatch from './pages/ChannelWatch'
 import Watch from './pages/Watch'
 import NotFound from './pages/NotFound'
 
@@ -70,6 +71,7 @@ function Site() {
           <Route path="/search" element={<Search />} />
           <Route path="/my-list" element={<MyList />} />
           <Route path="/sports" element={<Sports />} />
+          <Route path="/sports/live/:slug" element={<ChannelWatch />} />
           <Route path="/sports/:id" element={<SportsWatch />} />
           <Route path="/movie/:id" element={<Watch type="movie" />} />
           <Route path="/tv/:id" element={<Watch type="tv" />} />

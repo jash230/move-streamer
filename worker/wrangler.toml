@@ -1,0 +1,5 @@
+# Deploy: npx wrangler deploy --config worker/wrangler.toml
+name = "cucuflix-stream"
+main = "stream.ts"
+compatibility_date = "2026-11-01"
+routes = [{ pattern = "stream.cucuflix.online", custom_domain = true }]

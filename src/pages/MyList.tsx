@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import Card from '../components/Card'
+import Devices from '../components/Devices'
 import Seo from '../components/Seo'
 import { openAccount, useSession } from '../auth'
 import { useMyList } from '../library'
@@ -38,6 +39,7 @@ export default function MyList() {
           </div>
         </>
       )}
+      <Devices />
     </div>
   )
 }

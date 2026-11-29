@@ -3,11 +3,14 @@ import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { startTracking, track } from './analytics'
 import { hasApiKey } from './api'
+import { startSpatialNav } from './spatialNav'
 import Navbar from './components/Navbar'
 import Browse from './pages/Browse'
 import Home from './pages/Home'
 import MyList from './pages/MyList'
 import Search from './pages/Search'
+import Sports from './pages/Sports'
+import SportsWatch from './pages/SportsWatch'
 import Watch from './pages/Watch'
 import NotFound from './pages/NotFound'
 
@@ -41,6 +44,8 @@ export default function App() {
 }
 
 function Site() {
+  const { pathname } = useLocation()
+  useEffect(startSpatialNav, [])
   return (
     <>
       <ScrollToTop />
@@ -56,16 +61,21 @@ function Site() {
             </span>
           </div>
         )}
+        {/* Keyed by path so each page fades in on navigation. */}
+        <div key={pathname} className="page-enter">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/movies" element={<Browse type="movie" />} />
           <Route path="/tv" element={<Browse type="tv" />} />
           <Route path="/search" element={<Search />} />
           <Route path="/my-list" element={<MyList />} />
+          <Route path="/sports" element={<Sports />} />
+          <Route path="/sports/:id" element={<SportsWatch />} />
           <Route path="/movie/:id" element={<Watch type="movie" />} />
           <Route path="/tv/:id" element={<Watch type="tv" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </div>
       </main>
       <footer className="footer">
         <span>Cucuflix</span>

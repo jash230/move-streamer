@@ -210,6 +210,14 @@ export async function getDetails(type: MediaType, id: string): Promise<Details> 
   }
 }
 
+const trailers = new Map<string, Promise<string | undefined>>()
+// Cached, so hovering a card twice or the hero coming round again doesn't refetch.
+export const getTrailer = (type: MediaType, id: number | string) => {
+  const k = `${type}-${id}`
+  if (!trailers.has(k)) trailers.set(k, getDetails(type, String(id)).then((d) => d.trailer, () => undefined))
+  return trailers.get(k)!
+}
+
 // TMDB's "people who watched this also watched", falling back to same-genre titles for niche ones.
 export async function getSimilar(type: MediaType, id: string) {
   const pick = async (kind: string) => (await tmdb<Page>(`/${type}/${id}/${kind}`)).results.filter(streamable).map((r) => normalize(r, type))

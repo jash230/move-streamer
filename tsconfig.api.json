@@ -15,5 +15,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["api", "netlify/functions"]
+  "include": ["api", "netlify/functions", "worker"]
 }

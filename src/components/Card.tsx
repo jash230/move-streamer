@@ -1,9 +1,10 @@
 import { Check, Play, Plus, Star } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { airedThisWeek, getLatestEpisode, img, type Media } from '../api'
 import { toggleSaved, useSaved, useWatched, watchedKey } from '../library'
 import { useAsync } from '../useAsync'
+import TrailerPreview, { useTrailerPreview } from './TrailerPreview'
 
 // `to`, `sub` and `progress` (0–1, a bar along the poster; at least a sliver so a few minutes in shows) are for Continue Watching.
 // `action` replaces the My List button in the poster's corner. `checkNew` badges shows with an episode out this week you haven't watched.
@@ -18,11 +19,14 @@ export default function Card({ item, rank, to, sub, progress, action, checkNew }
 }) {
   const poster = img(item.poster_path)
   const year = item.date.slice(0, 4)
+  const [hover, setHover] = useState(false)
+  const trailer = useTrailerPreview(item.media_type, item.id, hover, 900)
   return (
-    <div className="card-wrap">
+    <div className="card-wrap" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <Link to={to ?? `/${item.media_type}/${item.id}`} className="card" aria-label={`${rank ? `Number ${rank}: ` : ''}${item.title}${sub ? `, ${sub}` : year ? ` (${year})` : ''}`}>
         <div className="poster">
-          {poster ? <img src={poster} alt="" loading="lazy" width={342} height={513} /> : <span className="noposter">{item.title}</span>}
+          {poster ? <Poster path={item.poster_path!} /> : <span className="noposter">{item.title}</span>}
+          {trailer && <TrailerPreview videoKey={trailer} className="card-trailer" />}
           <div className="poster-overlay" aria-hidden="true">
             <span className="poster-play"><Play size={22} fill="currentColor" /></span>
           </div>
@@ -48,6 +52,29 @@ export default function Card({ item, rank, to, sub, progress, action, checkNew }
       </Link>
       {action ?? <SaveButton item={item} />}
     </div>
+  )
+}
+
+// Blur-up: a tiny copy shows blurred at once, the right-sized poster fades in over it.
+function Poster({ path }: { path: string }) {
+  const [loaded, setLoaded] = useState(false)
+  return (
+    <>
+      <img className="poster-lqip" src={img(path, 'w92')} alt="" aria-hidden="true" loading="lazy" />
+      <img
+        className={loaded ? 'poster-img loaded' : 'poster-img'}
+        src={img(path, 'w342')}
+        srcSet={`${img(path, 'w185')} 185w, ${img(path, 'w342')} 342w, ${img(path, 'w500')} 500w`}
+        sizes="(max-width: 640px) 34vw, clamp(132px, 14vw, 190px)"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        width={342}
+        height={513}
+        onLoad={() => setLoaded(true)}
+        ref={(el) => { if (el?.complete && el.naturalWidth) setLoaded(true) }}
+      />
+    </>
   )
 }
 

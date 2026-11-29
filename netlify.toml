@@ -48,6 +48,16 @@
   status = 200
 
 [[redirects]]
+  from = "/sports"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/sports/*"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
   from = "/movie/:id"
   to = "/api/title?type=movie&id=:id"
   status = 200

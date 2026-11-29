@@ -40,6 +40,10 @@ export async function decryptToken(token: string) {
 
 export interface VidrockServer { name: string; url: string }
 
+// Production proxies through the Cloudflare Worker in worker/ (video bytes on Vercel blew the
+// Hobby transfer limit); dev keeps the local /api/stream.
+const STREAM_PROXY = import.meta.env.PROD ? 'https://stream.cucuflix.online' : ''
+
 // Returns each playable server as a /api/stream proxy link, in VidRock's own order.
 export async function resolveVidrock(type: MediaType, id: string, season: number, episode: number): Promise<VidrockServer[]> {
   const path = type === 'movie' ? `movie/${id}` : `tv/${id}/${season}/${episode}`
@@ -51,7 +55,13 @@ export async function resolveVidrock(type: MediaType, id: string, season: number
     if (!v?.url) continue
     // The /api/stream proxy enforces its own host allowlist, so a dead/off-list server just 403s
     // and NativePlayer falls through to the next one — no need to filter hosts here.
-    try { servers.push({ name, url: `/api/stream?url=${encodeURIComponent(await decryptToken(v.url))}` }) } catch { /* bad token */ }
+    try { servers.push({ name, url: `${STREAM_PROXY}/api/stream?url=${encodeURIComponent(await decryptToken(v.url))}` }) } catch { /* bad token */ }
   }
   return servers
+}
+
+// The server that last played this title goes first.
+export function orderServers<T extends { name: string }>(servers: T[], best: string | undefined) {
+  const i = best ? servers.findIndex((s) => s.name === best) : -1
+  return i > 0 ? [servers[i], ...servers.slice(0, i), ...servers.slice(i + 1)] : servers
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { img, type Media } from '../api'
 import { useAsync } from '../useAsync'
+import TrailerPreview, { useTrailerPreview } from './TrailerPreview'
 
 const ROTATE_MS = 8000
 
@@ -10,15 +11,18 @@ export default function Hero({ load }: { load: () => Promise<Media[]> }) {
   const { data, loading } = useAsync(load, [])
   const items = (data ?? []).filter((m) => m.backdrop_path).slice(0, 5)
   const [i, setI] = useState(0)
+  const item = items[i]
+  // After the backdrop has had a moment, its trailer plays muted behind the text.
+  const trailer = useTrailerPreview(item?.media_type ?? 'movie', item?.id ?? 0, Boolean(item), 2500)
 
+  // A playing trailer holds the slide; the dots still move on.
   useEffect(() => {
-    if (items.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const t = setInterval(() => setI((n) => (n + 1) % items.length), ROTATE_MS)
-    return () => clearInterval(t)
-  }, [items.length])
+    if (items.length < 2 || trailer || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setTimeout(() => setI((n) => (n + 1) % items.length), ROTATE_MS)
+    return () => clearTimeout(t)
+  }, [items.length, i, trailer])
 
   if (loading) return <div className="hero hero-skeleton skeleton" aria-hidden="true" />
-  const item = items[i]
   if (!item) return null
 
   return (
@@ -35,10 +39,13 @@ export default function Hero({ load }: { load: () => Promise<Media[]> }) {
           key={m.id}
           className={n === i ? 'hero-bg active' : 'hero-bg'}
           src={img(m.backdrop_path, 'w1280')}
+          srcSet={`${img(m.backdrop_path, 'w780')} 780w, ${img(m.backdrop_path, 'w1280')} 1280w, ${img(m.backdrop_path, 'original')} 1920w`}
+          sizes="100vw"
           alt=""
           fetchPriority={n === 0 ? 'high' : 'low'}
         />
       ))}
+      {trailer && <TrailerPreview key={trailer} videoKey={trailer} className="hero-trailer" />}
       <div className="hero-shade" />
       <div className="hero-content" key={item.id}>
         <h2 className={item.title.length > 22 ? 'long' : undefined}>{item.title}</h2>

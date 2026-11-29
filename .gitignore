@@ -27,3 +27,6 @@ dist-ssr
 .vercel
 .env*
 !.env.example
+
+# Cloudflare Wrangler cache
+.wrangler

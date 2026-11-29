@@ -23,7 +23,11 @@
       "destination": "/tv.html"
     },
     {
-      "source": "/(search|my-list)",
+      "source": "/(search|my-list|sports)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sports/:id",
       "destination": "/index.html"
     },
     {

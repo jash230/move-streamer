@@ -2,8 +2,9 @@ import Hls from 'hls.js'
 import { Captions, CaptionsOff, Check, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw, TriangleAlert, Volume2, VolumeX } from 'lucide-react'
 import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import type { MediaType, Playback } from '../api'
+import { track } from '../analytics'
 import { formatTime } from '../progress'
-import { resolveVidrock, type VidrockServer } from '../vidrock'
+import { orderServers, resolveVidrock, type VidrockServer } from '../vidrock'
 
 type SubtitleOption = { id: number; label: string; language: string; isDefault?: boolean }
 type WebkitFullscreenVideo = HTMLVideoElement & {
@@ -13,6 +14,20 @@ type WebkitFullscreenVideo = HTMLVideoElement & {
 }
 
 const SUBTITLE_PREFERENCE_KEY = 'streambox.subs'
+const SERVERS_KEY = 'cf.servers'
+const INTRO_KEY = 'cf.intro'
+// A server that hasn't reached `canplay` by then is treated as dead and the next one is tried.
+const START_TIMEOUT = 8000
+// Before a show's intro has been learned, offer to skip this much while inside this window.
+const DEFAULT_INTRO = { from: 15, to: 180, skip: 85 }
+
+function readMap<T>(key: string): Record<string, T> {
+  try { return JSON.parse(localStorage.getItem(key) || '{}') } catch { return {} }
+}
+function writeMap<T>(key: string, k: string, v: T) {
+  try { localStorage.setItem(key, JSON.stringify({ ...readMap<T>(key), [k]: v })) } catch { /* ignore */ }
+}
+
 
 function loadSubtitlePreference() {
   try { return localStorage.getItem(SUBTITLE_PREFERENCE_KEY) || 'he' } catch { return 'he' }
@@ -74,6 +89,10 @@ export default function NativePlayer(props: {
   const [subtitleTracks, setSubtitleTracks] = useState<SubtitleOption[]>([])
   const [selectedSubtitle, setSelectedSubtitle] = useState(-1)
   const [subtitleMenuOpen, setSubtitleMenuOpen] = useState(false)
+  const [server, setServer] = useState<{ n: number; of: number }>()
+  // Learned per show from the user's own seek past the intro (see seek()).
+  const [intro, setIntro] = useState<{ from: number; to: number } | undefined>(() => readMap<{ from: number; to: number }>(INTRO_KEY)[id])
+  useEffect(() => setIntro(readMap<{ from: number; to: number }>(INTRO_KEY)[id]), [id])
   const subtitlePreferenceRef = useRef<string | null>(null)
   if (subtitlePreferenceRef.current === null) subtitlePreferenceRef.current = loadSubtitlePreference()
 
@@ -86,6 +105,7 @@ export default function NativePlayer(props: {
     sourceKeyRef.current = sourceKey
     let hls: Hls | undefined
     let playWhenReady: (() => void) | undefined
+    let startTimer: ReturnType<typeof setTimeout> | undefined
     let cancelled = false
     video.pause()
     setFailed(false)
@@ -104,18 +124,27 @@ export default function NativePlayer(props: {
       try { servers = await resolveVidrock(type, id, season, episode) } catch { /* handled below */ }
       if (cancelled) return
       if (!servers.length) { setFailed(true); return }
+      const titleKey = `${type}:${id}`
+      servers = orderServers(servers, readMap<string>(SERVERS_KEY)[titleKey])
 
       let i = 0
       const load = () => {
+        clearTimeout(startTimer)
         if (cancelled) return
         if (i >= servers.length) { setFailed(true); return }
+        if (i > 0) track('server_switch', { id, mt: type, from: servers[i - 1].name, to: servers[i].name })
         if (playWhenReady) video.removeEventListener('canplay', playWhenReady)
+        const current = servers[i]
         playWhenReady = () => {
+          clearTimeout(startTimer)
           video.removeEventListener('canplay', playWhenReady!)
+          writeMap(SERVERS_KEY, titleKey, current.name)
           setWaiting(false)
           void video.play().catch(() => {})
         }
         video.addEventListener('canplay', playWhenReady)
+        startTimer = setTimeout(load, START_TIMEOUT)
+        setServer({ n: i + 1, of: servers.length })
         const src = servers[i++].url
         if (Hls.isSupported()) {
           hls?.destroy()
@@ -161,6 +190,7 @@ export default function NativePlayer(props: {
 
     return () => {
       cancelled = true
+      clearTimeout(startTimer)
       if (playWhenReady) video.removeEventListener('canplay', playWhenReady)
       hls?.destroy()
       hlsRef.current = null
@@ -265,7 +295,21 @@ export default function NativePlayer(props: {
 
   const v = () => videoRef.current
   const togglePlay = () => { const el = v(); if (!el) return; if (el.paused) el.play(); else el.pause() }
-  const seek = (t: number) => { const el = v(); if (el) el.currentTime = t }
+  const seek = (t: number) => {
+    const el = v()
+    if (!el) return
+    // A jump of 30s–3min near the start of an episode is the viewer skipping the intro: remember it for the show.
+    const from = el.currentTime
+    if (type === 'tv' && from < 300 && t - from >= 30 && t - from <= 180) {
+      const learned = { from: Math.max(0, from - 5), to: t }
+      writeMap(INTRO_KEY, id, learned)
+      setIntro(learned)
+    }
+    el.currentTime = t
+  }
+  const introWindow = intro ?? { from: DEFAULT_INTRO.from, to: DEFAULT_INTRO.to }
+  const showSkipIntro = type === 'tv' && !paused && cur >= introWindow.from && cur < introWindow.to
+  const skipIntro = () => { const el = v(); if (el) el.currentTime = intro ? intro.to : Math.min(el.currentTime + DEFAULT_INTRO.skip, el.duration || Infinity) }
   const skip = (d: number) => {
     const el = v()
     if (!el || el.readyState === HTMLMediaElement.HAVE_NOTHING) return
@@ -378,6 +422,9 @@ export default function NativePlayer(props: {
       )}
 
       {!failed && waiting && <div className="np-spinner" aria-label="Loading" />}
+      {!failed && waiting && server && server.n > 1 && <p className="np-server" role="status">Trying server {server.n} of {server.of}…</p>}
+
+      {showSkipIntro && <button className="np-skip-intro" onClick={skipIntro}>Skip intro</button>}
 
       {!failed && paused && !waiting && (
         <button className="np-big" onClick={togglePlay} aria-label="Play">

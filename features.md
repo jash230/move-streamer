@@ -25,7 +25,7 @@ The biggest reason people return to a streaming site.
 
 - [x] **"Because you watched X" rows** on Home for the two most recent titles in Continue Watching
 - [x] **More like this** on title pages (TMDB recommendations, falling back to similar titles)
-- [~] **Trailers**: a Trailer button on title pages (YouTube popup); Hero autoplay and card previews not yet
+- [x] **Trailers**: a Trailer button on title pages (YouTube popup), muted Hero autoplay and card hover previews (off for reduced motion, Save-Data and touch)
 - [x] **Richer title pages**: cast row, rating, runtime, genres
 - [x] **Genre and year filters** on Browse: genre chips and a year picker, both in the URL (`?genre=`, `?year=`), and Surprise me respects them
 - [x] **Top 10 this week** row with large rank numbers
@@ -35,32 +35,32 @@ The biggest reason people return to a streaming site.
 
 ## 3. Playback that never gets stuck
 
-- [ ] **Auto-fallback**: if a server doesn't start within a few seconds, try the next one
-- [ ] **Server health**: remember which servers worked for each title and try those first
-- [ ] **Skip intro / skip recap** where the player supports it
+- [x] **Auto-fallback**: if a server doesn't start within 8 seconds, try the next one
+- [x] **Server health**: remember which servers worked for each title and try those first
+- [x] **Skip intro / skip recap**: a button early in episodes, learned per show from your own seek past the intro
 - [x] **Keyboard shortcuts**: space, ←/→ to skip 10s, F for fullscreen, M to mute, N for next episode
 - [x] **Countdown to the next episode** with a cancel button (UpNext, with the Autoplay next episode switch)
 
 ## 4. Speed and polish
 
 - [x] **Loading skeletons** instead of empty space while rows load
-- [~] **Faster images**: lazy loading and fixed poster sizes shipped; responsive sizes and blur-up not yet
+- [x] **Faster images**: lazy loading, fixed sizes, responsive srcset and blur-up posters
 - [x] **Installable app (PWA)**: web manifest and home-screen meta, opens full screen like an app (no offline mode)
-- [ ] **TV / remote friendly**: arrow-key navigation through rows
-- [ ] **Mobile polish**: swipeable rows, larger tap targets, bottom navigation
-- [ ] **Smooth page transitions**
+- [x] **TV / remote friendly**: arrow-key navigation through rows
+- [x] **Mobile polish**: swipeable rows, larger tap targets, bottom navigation
+- [x] **Smooth page transitions**
 
 ## 5. Accounts and sync
 
-- [ ] **Sync code**: a short code that brings your list and progress to another device, stored in Upstash Redis, no passwords
+- [x] **Sync code**: a short code that brings your list and progress to another device, stored in Upstash Redis, no passwords
 - [x] **Full accounts**: email sign-in with Supabase sync
-- [ ] **Profiles**: separate lists for people sharing one device
+- [x] **Profiles**: separate lists for people sharing one device (signed out; on My List)
 
 ## 6. Sharing and growth
 
 - [x] **Share button** on title pages: the share sheet on phones, copy link elsewhere; `/api/title` serves the preview card
 - [x] **SEO page per title** so people searching for a show can find Cucuflix
-- [ ] **Watch-funnel analytics**: track the steps home → title → play → finished to see where people drop off
+- [x] **Watch-funnel analytics**: track the steps home → title → play → finished to see where people drop off
 
 ---
 
@@ -73,5 +73,5 @@ Unsorted ideas go here until we decide where they belong.
 ### 1. Better apis (no featured movies that get stuck)
 ### 2. ~~Find similar movies~~ (More like this row, and an "Up next" suggestion of a similar movie as one ends) - user watches something and gets prompted similar content to what he watched (at the end of shows/movies) at the bottom of pages etc..
 ### 3. End the issue of redirect ads in the streamed videos.
-### 4. Add live streaming of sports evens (football,soccer, basketball) 
+### 4. ~~Add live streaming of sports events~~ (shipped: /sports, live games by league from the ppv.st catalog, plus 24/7 channels) 
 -

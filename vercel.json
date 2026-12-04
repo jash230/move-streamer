@@ -27,7 +27,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/sports/:id",
+      "source": "/sports/:path*",
       "destination": "/index.html"
     },
     {

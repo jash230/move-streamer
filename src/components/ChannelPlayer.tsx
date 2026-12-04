@@ -43,7 +43,7 @@ export default function ChannelPlayer({ url }: { url: string }) {
     setFailed(false)
     snappedRef.current = false
     if (Hls.isSupported()) {
-      const hls = new Hls({ liveSyncDurationCount: 3 })
+      const hls = new Hls({ liveSyncDurationCount: 1 }) // start one segment from the edge: the newest moment that plays without stalling
       hlsRef.current = hls
       hls.on(Hls.Events.ERROR, (_e, data) => { if (data.fatal) setFailed(true) })
       hls.loadSource(url)
@@ -115,7 +115,10 @@ export default function ChannelPlayer({ url }: { url: string }) {
   }
 
   const dvr = seekEnd - seekStart
-  const atLive = seekEnd <= 0 || seekEnd - cur < LIVE_EDGE
+  // Measured from where playback is held (hls.js sits a segment back), not the raw end, so normal live play counts as live.
+  const atLive = seekEnd <= 0 || liveEdge() - cur < LIVE_EDGE
+  // At live the bar shows full so it never looks delayed; scrubbed back it shows the real position.
+  const shown = atLive ? seekEnd : cur
   const pct = (n: number) => (dvr > 0 ? `${Math.min(100, Math.max(0, ((n - seekStart) / dvr) * 100))}%` : '100%')
 
   if (failed) return (
@@ -166,9 +169,9 @@ export default function ChannelPlayer({ url }: { url: string }) {
           min={seekStart}
           max={seekEnd || 0}
           step="any"
-          value={cur}
+          value={shown}
           onChange={(e) => { const el = v(); if (el) el.currentTime = Number(e.target.value) }}
-          style={{ '--played': pct(cur), '--buffered': pct(buffered) } as CSSProperties}
+          style={{ '--played': pct(shown), '--buffered': pct(buffered) } as CSSProperties}
           aria-label="Seek through the live feed"
           disabled={dvr <= 0}
         />

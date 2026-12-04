@@ -1,9 +1,10 @@
-import { RotateCcw, TriangleAlert } from 'lucide-react'
-import { type CSSProperties } from 'react'
+import { ChevronDown, Globe, Medal, RotateCcw, TriangleAlert, Trophy, Tv, X } from 'lucide-react'
+import { type CSSProperties, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Seo from '../components/Seo'
-import { CHANNELS, type Channel } from '../channels'
-import { countdown, dayLabel, groupByLeague, kickoff, LEAGUES, statusOf, teamColors, useSports, watching, type SportsEvent } from '../sports'
+import { onlineChannels, type Channel } from '../channels'
+import { useAsync } from '../useAsync'
+import { countdown, dayLabel, filterById, groupByLeague, kickoff, SECTIONS, statusOf, teamColors, useSports, watching, type SportsEvent } from '../sports'
 
 const byViewers = (a: SportsEvent, b: SportsEvent) => b.viewers - a.viewers
 
@@ -21,7 +22,7 @@ export function ChannelTile({ c }: { c: Channel }) {
       </span>
       <span className="match-meta">
         <span className="match-name">{c.name}</span>
-        <span className="match-sub"><span>{c.group}</span><span>Ad-free</span></span>
+        <span className="match-sub"><span>{c.group}</span></span>
       </span>
     </Link>
   )
@@ -63,61 +64,99 @@ export function SportsError({ error, retry }: { error: string; retry: () => void
   )
 }
 
+// The four ways in. Each card opens a panel of picks beneath the row; a pick filters the games.
+const CARDS = [
+  { id: 'leagues', icon: Trophy, hint: 'NBA, NFL, EuroLeague…' },
+  { id: 'countries', icon: Globe, hint: 'USA, England, Brazil…' },
+  { id: 'sports', icon: Medal, hint: 'Football, basketball, tennis…' },
+  { id: 'channels', icon: Tv, hint: 'Sports TV, 24/7' },
+] as const
+
 export default function Sports() {
   const { events, error, retry, now } = useSports()
+  const { data: online = [] } = useAsync(onlineChannels, [])
   const [params, setParams] = useSearchParams()
-  const league = LEAGUES.find((l) => l.id === params.get('league'))
-  const shown = events?.filter((e) => !league || league.test(e)) ?? []
+  const [open, setOpen] = useState<string>()
+  const filter = filterById(params.get('f'))
+  const shown = events?.filter((e) => !filter || filter.test(e)) ?? []
   const live = shown.filter((e) => statusOf(e, now) === 'live').sort(byViewers)
   const upcoming = shown.filter((e) => statusOf(e, now) === 'upcoming')
-  const channels = shown.filter((e) => e.channel).sort(byViewers)
+  const channels = (events ?? []).filter((e) => e.channel).sort(byViewers)
+  const filterChannels = filter ? shown.filter((e) => e.channel).sort(byViewers) : []
 
   const pick = (id?: string) => {
     const next = new URLSearchParams(params)
-    if (!id || id === params.get('league')) next.delete('league')
-    else next.set('league', id)
+    if (id) next.set('f', id)
+    else next.delete('f')
     setParams(next, { replace: true })
+    setOpen(undefined)
+  }
+  const section = SECTIONS.find((s) => s.id === open)
+  const stats = (test: (e: SportsEvent) => boolean) => {
+    const list = events?.filter((e) => !e.channel && test(e)) ?? []
+    return { count: list.length, live: list.some((e) => statusOf(e, now) === 'live') }
   }
 
   return (
     <div className="page sports">
       <Seo
         title="Live Sports"
-        description="Watch live sports on Cucuflix: NBA, NFL, NHL, cricket, football and national team games, plus 24/7 sports channels."
+        description="Watch live sports on Cucuflix: NBA, NFL, NHL, EuroLeague, football leagues from every major country, plus 24/7 sports channels."
         path="/sports"
         noindex
       />
       <h1 className="page-title">Sports</h1>
-      <p className="page-sub">Live games and 24/7 sports channels. Pick a league to see only its games.</p>
 
-      <div className="league-chips" role="group" aria-label="Filter by league">
-        <button className="league-chip" aria-pressed={!league} onClick={() => pick()}>
-          All {events && <span className="league-count">{events.length}</span>}
-        </button>
-        {LEAGUES.map((l) => {
-          const list = events?.filter(l.test) ?? []
-          const on = list.some((e) => statusOf(e, now) === 'live')
+      <div className="sport-cards">
+        {CARDS.map(({ id, icon: Icon, hint }) => {
+          const sec = SECTIONS.find((s) => s.id === id)
+          const { count, live: on } = sec ? stats((e) => sec.filters.some((f) => f.test(e))) : { count: online.length + channels.length, live: false }
           return (
-            <button key={l.id} className={list.length ? 'league-chip' : 'league-chip quiet'} aria-pressed={league?.id === l.id} onClick={() => pick(l.id)}>
-              {on && <span className="live-dot" aria-hidden="true" />}
-              {l.name}
-              {list.length > 0 && <span className="league-count">{list.length}</span>}
-              {on && <span className="sr-only">, live now</span>}
+            <button key={id} className="sport-card" aria-expanded={open === id} aria-controls="sport-panel" onClick={() => setOpen(open === id ? undefined : id)}>
+              <Icon size={22} aria-hidden="true" />
+              <span className="sport-card-name">{sec?.name ?? 'Channels'}</span>
+              <span className="sport-card-hint">{hint}</span>
+              <span className="sport-card-foot">
+                {on && <span className="live-dot" aria-hidden="true" />}
+                {count > 0 && <span>{count} {id === 'channels' ? 'on air' : 'games'}</span>}
+                <ChevronDown size={16} className="sport-card-chev" aria-hidden="true" />
+              </span>
             </button>
           )
         })}
       </div>
 
-      {!league && CHANNELS.length > 0 && (
-        <section className="sports-block" aria-labelledby="ad-free">
-          <div className="sports-head">
-            <h2 id="ad-free">Ad-free channels</h2>
-            <span className="muted">Native, no pop-ups</span>
-          </div>
-          <div className="grid match-grid channels">
-            {CHANNELS.map((c) => <ChannelTile key={c.slug} c={c} />)}
-          </div>
-        </section>
+      {open && (
+        <div id="sport-panel" className="sport-panel" role="region" aria-label={section?.name ?? 'Channels'}>
+          {section ? (
+            <div className="league-chips" role="group">
+              {[...section.filters]
+                .map((f) => ({ f, ...stats(f.test) }))
+                .sort((a, b) => Number(b.count > 0) - Number(a.count > 0))
+                .map(({ f, count, live: on }) => (
+                  <button key={f.id} className={count ? 'league-chip' : 'league-chip quiet'} aria-pressed={filter?.id === f.id} onClick={() => pick(filter?.id === f.id ? undefined : f.id)}>
+                    {on && <span className="live-dot" aria-hidden="true" />}
+                    {f.name}
+                    {count > 0 && <span className="league-count">{count}</span>}
+                    {on && <span className="sr-only">, live now</span>}
+                  </button>
+                ))}
+            </div>
+          ) : (
+            <div className="grid match-grid channels">
+              {online.map((c) => <ChannelTile key={c.slug} c={c} />)}
+              {channels.map((e) => <MatchTile key={e.id} e={e} now={now} />)}
+              {!online.length && !channels.length && <p className="muted">No channels are on air right now.</p>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {filter && (
+        <div className="sports-filter">
+          <h2>{filter.name}</h2>
+          <button className="btn btn-secondary" onClick={() => pick()}><X size={16} aria-hidden="true" /> All sports</button>
+        </div>
       )}
 
       {error && !events && <SportsError error={error} retry={retry} />}
@@ -130,11 +169,10 @@ export default function Sports() {
         </div>
       )}
 
-      {events && shown.length === 0 && (
+      {events && (filter ? !live.length && !upcoming.length && !filterChannels.length : !live.length) && (
         <div className="empty">
-          <p>No {league?.name ?? 'sports'} games right now.</p>
-          <p>Games show up here a few hours before they start.</p>
-          <button className="btn btn-secondary" onClick={() => pick()}>See all sports</button>
+          <p>{filter ? `No ${filter.name} games right now.` : 'Nothing live right now.'}</p>
+          <p>Games show up here a few hours before they start. Open a card above to browse what's coming up.</p>
         </div>
       )}
 
@@ -150,7 +188,7 @@ export default function Sports() {
         </section>
       )}
 
-      {upcoming.length > 0 && (
+      {filter && upcoming.length > 0 && (
         <section className="sports-block" aria-labelledby="coming-up">
           <div className="sports-head"><h2 id="coming-up">Coming up</h2></div>
           {groupByLeague(upcoming).map(([name, list]) => (
@@ -178,11 +216,11 @@ export default function Sports() {
         </section>
       )}
 
-      {channels.length > 0 && (
+      {filterChannels.length > 0 && (
         <section className="sports-block" aria-labelledby="channels">
           <div className="sports-head"><h2 id="channels">24/7 channels</h2></div>
           <div className="grid match-grid channels">
-            {channels.map((e) => <MatchTile key={e.id} e={e} now={now} />)}
+            {filterChannels.map((e) => <MatchTile key={e.id} e={e} now={now} />)}
           </div>
         </section>
       )}

@@ -3,7 +3,8 @@ import { type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ChannelPlayer from '../components/ChannelPlayer'
 import Seo from '../components/Seo'
-import { CHANNELS, channelBySlug } from '../channels'
+import { channelBySlug, onlineChannels } from '../channels'
+import { useAsync } from '../useAsync'
 import { ChannelTile, LiveBug } from './Sports'
 
 // Neutral fill for the .match-head accent bar (channels have no team colours).
@@ -13,6 +14,7 @@ export default function ChannelWatch() {
   const { slug = '' } = useParams()
   const navigate = useNavigate()
   const channel = channelBySlug(slug)
+  const { data: online = [] } = useAsync(onlineChannels, [])
   // Opened from a shared link there's no Sports page behind it to go back to.
   const back = () => (window.history.state?.idx ? navigate(-1) : navigate('/sports'))
 
@@ -27,7 +29,7 @@ export default function ChannelWatch() {
   }
 
   // Same group first, then the rest.
-  const others = [...CHANNELS]
+  const others = online
     .filter((c) => c.slug !== slug)
     .sort((a, b) => Number(b.group === channel.group) - Number(a.group === channel.group))
     .slice(0, 12)
@@ -46,7 +48,6 @@ export default function ChannelWatch() {
         <p className="match-when">
           <span>{channel.group}</span>
           <LiveBug />
-          <span>Ad-free channel</span>
         </p>
       </div>
 

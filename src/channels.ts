@@ -38,4 +38,15 @@ export const CHANNELS: Channel[] = [
   { slug: 'al-iraqia-sport', name: 'Al Iraqia Sport', group: 'Multi-sport', logo: 'https://i.imgur.com/DrrlxTO.png', url: 'https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8' },
 ]
 
+// Probe each feed's playlist (they're CORS-open) and keep the ones that answer with a real HLS
+// manifest. One probe per page load, shared by every caller.
+// shortcut: a live manifest doesn't prove the segments play, upgrade to a segment fetch if dead tiles slip through.
+let probe: Promise<Channel[]> | undefined
+const isOnline = (c: Channel) =>
+  fetch(c.url, { signal: AbortSignal.timeout(6000) })
+    .then(async (r) => r.ok && (await r.text()).includes('#EXTM3U'))
+    .catch(() => false)
+export const onlineChannels = () =>
+  (probe ??= Promise.all(CHANNELS.map(isOnline)).then((up) => CHANNELS.filter((_, i) => up[i])))
+
 export const channelBySlug = (slug: string) => CHANNELS.find((c) => c.slug === slug)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countdown, groupByLeague, LEAGUES, parseStreams, statusOf } from './sports'
+import { countdown, filterById, groupByLeague, parseStreams, SECTIONS, statusOf } from './sports'
 
 const NOW = 1_795_980_000_000
 const game = (id: number, name: string, tag: string, startsIn: number, extra = {}) => ({
@@ -19,7 +19,7 @@ const catalog = {
 }
 
 const events = parseStreams(catalog)
-const ids = (l: string) => events.filter(LEAGUES.find((x) => x.id === l)!.test).map((e) => e.id)
+const ids = (l: string) => events.filter(filterById(l)!.test).map((e) => e.id)
 
 describe('sports catalog', () => {
   it('drops non-sport categories and games without a safe https player', () => {
@@ -39,6 +39,19 @@ describe('sports catalog', () => {
     expect(ids('premier-league')).toEqual([4])
   })
 
+  it('files games under countries by domestic league or national team, and under sports by category', () => {
+    expect(ids('england')).toEqual([3, 4])
+    expect(ids('brazil')).toEqual([3])
+    expect(ids('usa')).toEqual([1, 2])
+    expect(ids('football')).toEqual([3, 4])
+    expect(ids('darts')).toEqual([6])
+  })
+
+  it('gives every filter a unique id across sections', () => {
+    const all = SECTIONS.flatMap((s) => s.filters.map((f) => f.id))
+    expect(new Set(all).size).toBe(all.length)
+  })
+
   it('tells live games, upcoming games and 24/7 channels apart', () => {
     expect(events.map((e) => statusOf(e, NOW))).toEqual(['live', 'upcoming', 'upcoming', 'upcoming', 'channel', 'upcoming'])
     expect(countdown(NOW + 2 * 3_600_000 + 600_000, NOW)).toBe('in 2h 10m')
@@ -47,6 +60,6 @@ describe('sports catalog', () => {
 
   it('groups upcoming games in chip order, unlisted leagues last', () => {
     const upcoming = events.filter((e) => statusOf(e, NOW) === 'upcoming')
-    expect(groupByLeague(upcoming).map(([league]) => league)).toEqual(['International Friendly', 'Premier League', 'NBA', 'Darts'])
+    expect(groupByLeague(upcoming).map(([league]) => league)).toEqual(['NBA', 'Premier League', 'International Friendly', 'Darts'])
   })
 })

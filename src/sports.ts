@@ -94,29 +94,86 @@ const tag = (re: RegExp) => (e: Match) => re.test(e.league)
 // here (or one the catalog files under a generic tag) shows only under All; add names as they appear.
 const NATIONAL = /world cup|euro 20\d\d|uefa euro|nations league|copa am[eé]rica|afcon|africa cup of nations|asian cup|gold cup|international|friendl|\bodi\b|\bt20i\b|\btest\b|six nations|rugby championship/i
 
-// The chips, most watched first, leading with the ones asked for by name.
-export const LEAGUES: { id: string; name: string; test: (e: Match) => boolean }[] = [
-  { id: 'national', name: 'National teams', test: (e) => NATIONAL.test(e.league) && !/club/i.test(e.league) },
-  { id: 'premier-league', name: 'Premier League', test: tag(/^(english )?premier league$|^epl$/i) },
-  { id: 'champions-league', name: 'Champions League', test: tag(/^(uefa )?champions league$|^ucl$/i) },
+export interface SportsFilter { id: string; name: string; test: (e: Match) => boolean }
+
+// Leagues and competitions, most watched first, leading with the ones asked for by name.
+export const LEAGUES: SportsFilter[] = [
   { id: 'nba', name: 'NBA', test: tag(/^nba\b/i) },
   { id: 'nfl', name: 'NFL', test: tag(/^nfl\b/i) },
-  { id: 'cricket', name: 'Cricket', test: (e) => e.category === 'Cricket' },
   { id: 'nhl', name: 'NHL', test: tag(/^nhl\b/i) },
+  { id: 'euroleague', name: 'EuroLeague', test: (e) => /euro ?league/i.test(`${e.league} ${e.name}`) && !/uefa|europa/i.test(e.league) },
+  { id: 'premier-league', name: 'Premier League', test: tag(/^(english )?premier league$|^epl$/i) },
+  { id: 'champions-league', name: 'Champions League', test: tag(/^(uefa )?champions league$|^ucl$/i) },
+  { id: 'national', name: 'National teams', test: (e) => NATIONAL.test(e.league) && !/club/i.test(e.league) },
   { id: 'laliga', name: 'LaLiga', test: tag(/^la ?liga$/i) },
   { id: 'serie-a', name: 'Serie A', test: tag(/^serie a$/i) },
   { id: 'bundesliga', name: 'Bundesliga', test: tag(/^bundesliga$/i) },
   { id: 'ligue-1', name: 'Ligue 1', test: tag(/^ligue 1$/i) },
   { id: 'europa-league', name: 'Europa League', test: tag(/^(uefa )?europa league$/i) },
+  { id: 'eredivisie', name: 'Eredivisie', test: tag(/^eredivisie$/i) },
   { id: 'mls', name: 'MLS', test: tag(/^mls\b|major league soccer/i) },
+  { id: 'mlb', name: 'MLB', test: tag(/^mlb\b/i) },
+  { id: 'college-football', name: 'College football', test: tag(/college football|ncaaf/i) },
+  { id: 'college-basketball', name: 'College basketball', test: tag(/college basketball|ncaab|march madness/i) },
   { id: 'f1', name: 'Formula 1', test: tag(/^(formula 1|f1)$/i) },
   { id: 'ufc', name: 'UFC', test: (e) => /\bufc\b/i.test(`${e.league} ${e.name}`) },
-  { id: 'boxing', name: 'Boxing', test: (e) => /boxing/i.test(`${e.category} ${e.league}`) },
   { id: 'wwe', name: 'WWE', test: (e) => /\bwwe\b/i.test(`${e.league} ${e.name}`) },
-  { id: 'mlb', name: 'MLB', test: tag(/^mlb\b/i) },
-  { id: 'tennis', name: 'Tennis', test: (e) => e.category === 'Tennis' },
-  { id: 'college-football', name: 'College football', test: tag(/college football|ncaaf/i) },
 ]
+
+// A country holds its domestic leagues and cups, plus its national team's games (matched by name).
+// shortcut: league names are the ones ppv uses or is likely to; add a name when a game lands under All only.
+const country = (id: string, name: string, leagues: RegExp, team: RegExp): SportsFilter => ({
+  id, name, test: (e) => leagues.test(e.league) || (NATIONAL.test(e.league) && team.test(e.name)),
+})
+export const COUNTRIES: SportsFilter[] = [
+  country('usa', 'USA', /^(nba|nfl|nhl|mlb|mls|wnba|nwsl)\b|college|ncaa|major league soccer|us open cup/i, /\b(usa|united states|usmnt|uswnt)\b/i),
+  country('england', 'England', /^(english )?premier league$|^epl$|^(efl )?championship$|fa cup|carabao|efl|league (one|two)/i, /\bengland\b/i),
+  country('spain', 'Spain', /^la ?liga|copa del rey|segunda|liga acb/i, /\bspain\b/i),
+  country('italy', 'Italy', /^serie [ab]$|coppa italia|lega basket/i, /\bitaly\b/i),
+  country('germany', 'Germany', /bundesliga|dfb.?pokal/i, /\bgermany\b/i),
+  country('france', 'France', /^ligue [12]$|coupe de france/i, /\bfrance\b/i),
+  country('brazil', 'Brazil', /brasileir|brazil|paulista|carioca/i, /\bbrazil\b/i),
+  country('argentina', 'Argentina', /liga profesional|argentin|copa de la liga/i, /\bargentina\b/i),
+  country('portugal', 'Portugal', /primeira liga|liga portugal|ta[cç]a de portugal/i, /\bportugal\b/i),
+  country('netherlands', 'Netherlands', /eredivisie|knvb/i, /\b(netherlands|holland)\b/i),
+  country('scotland', 'Scotland', /scottish|spfl/i, /\bscotland\b/i),
+  country('mexico', 'Mexico', /liga mx|mexic/i, /\bmexico\b/i),
+  country('turkey', 'Turkey', /s[uü]per lig|turk/i, /\b(turkey|t[uü]rkiye)\b/i),
+  country('israel', 'Israel', /israel|ligat|winner league/i, /\bisrael\b/i),
+  country('greece', 'Greece', /greek|super league greece/i, /\bgreece\b/i),
+  country('belgium', 'Belgium', /belgian|jupiler|pro league/i, /\bbelgium\b/i),
+  country('saudi-arabia', 'Saudi Arabia', /saudi|roshn/i, /\bsaudi\b/i),
+  country('canada', 'Canada', /^cfl\b|canadian/i, /\bcanada\b/i),
+  country('australia', 'Australia', /^afl\b|^nrl\b|a-league|nbl|australian/i, /\baustralia\b/i),
+  country('japan', 'Japan', /j1|j\.?league|npb|b\.?league/i, /\bjapan\b/i),
+  country('india', 'India', /\bipl\b|indian|isl\b|pro kabaddi/i, /\bindia\b/i),
+]
+
+const sport = (id: string, name: string, re: RegExp): SportsFilter => ({ id, name, test: (e) => re.test(e.category) })
+export const SPORTS: SportsFilter[] = [
+  sport('football', 'Football', /^(football|soccer)$/i),
+  sport('basketball', 'Basketball', /basketball/i),
+  sport('american-football', 'American football', /american football/i),
+  sport('ice-hockey', 'Ice hockey', /hockey/i),
+  sport('baseball', 'Baseball', /baseball/i),
+  sport('cricket', 'Cricket', /cricket/i),
+  sport('tennis', 'Tennis', /tennis/i),
+  sport('fighting', 'Fighting', /boxing|mma|ufc|fight|combat|kickbox/i),
+  sport('motorsport', 'Motorsport', /motor|racing|formula|nascar|f1/i),
+  sport('rugby', 'Rugby', /rugby/i),
+  sport('wrestling', 'Wrestling', /wrestl/i),
+  sport('golf', 'Golf', /golf/i),
+  sport('aussie-rules', 'Aussie rules', /australian football/i),
+  sport('darts', 'Darts', /darts/i),
+]
+
+export const SECTIONS = [
+  { id: 'leagues', name: 'Leagues', filters: LEAGUES },
+  { id: 'countries', name: 'Countries', filters: COUNTRIES },
+  { id: 'sports', name: 'Sports', filters: SPORTS },
+] as const
+
+export const filterById = (id: string | null) => SECTIONS.flatMap((s) => s.filters).find((f) => f.id === id)
 
 const rank = (e: Match) => {
   const i = LEAGUES.findIndex((l) => l.test(e))

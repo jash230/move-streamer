@@ -30,3 +30,8 @@ dist-ssr
 
 # Cloudflare Wrangler cache
 .wrangler
+
+# Local agent configs and audit scratch
+.agents/
+.codex/
+cucuflix.online-audit/

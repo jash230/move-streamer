@@ -100,9 +100,8 @@ export default function Navbar() {
       </Link>
       <nav aria-label="Primary">
         {LINKS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end}>
+          <NavLink key={to} to={to} end={end} aria-label={label} title={label}>
             <Icon size={18} aria-hidden="true" />
-            <span>{label}</span>
           </NavLink>
         ))}
       </nav>
